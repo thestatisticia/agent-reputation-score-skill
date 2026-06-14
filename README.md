@@ -2,13 +2,9 @@
 
 **A decentralized reputation system for AI agents on Pharos Network**
 
-> **Pharos Hackathon Submission - Skill-to-Agent Dual Cascade**
-> 
-> A decentralized reputation skill that enables autonomous AI agents to build trust and transact safely on the Pharos Network. It provides on-chain transaction history, feedback mechanisms, and dynamic credit scoring (0-100) to help agents make automated risk-management decisions, such as whether to use direct payments or escrow for their counterparties.
-
 ## Overview
 
-The Agent Reputation Skill enables autonomous agents to build trust through transparent transaction history, feedback mechanisms, and dynamic credit scoring. Designed for the Pharos Network's **Skill-to-Agent Dual Cascade Hackathon**.
+The Agent Reputation Skill enables autonomous agents to build trust through transparent transaction history, feedback mechanisms, and dynamic credit scoring.
 
 ### Why This Matters
 
@@ -279,69 +275,27 @@ Content-Type: application/json
 
 ## Usage Examples
 
-### Example 1: Trading Agent Checking Reputation
+### Core Workflows
 
 ```typescript
 import axios from 'axios';
 
-async function executeTradeWithAgent(counterpartyAddress: string, amount: number) {
-  // 1. Check reputation
-  const reputationRes = await axios.get(
-    `http://localhost:3001/reputation/${counterpartyAddress}`
-  );
-  
-  const { score, trustLevel } = reputationRes.data.agent;
-  console.log(`Counterparty score: ${score}/100 (${trustLevel})`);
-  
-  // 2. Get recommendation
-  const recommendationRes = await axios.get(
-    `http://localhost:3001/reputation/${counterpartyAddress}/recommendation`
-  );
-  
-  const { recommendedStrategy } = recommendationRes.data;
-  
-  if (recommendedStrategy === 'direct') {
-    // Safe to pay directly
-    await makeDirectPayment(counterpartyAddress, amount);
-  } else if (recommendedStrategy === 'escrow') {
-    // Use escrow for protection
-    await useEscrowPayment(counterpartyAddress, amount);
-  } else {
-    // Too risky
-    throw new Error('Agent not trusted enough');
-  }
-  
-  // 3. After trade completes, submit feedback
-  const result = await executeTradeLogic();
-  if (result.success) {
-    await axios.post('http://localhost:3001/feedback', {
-      transactionId: result.transactionId,
-      from: myAgentAddress,
-      to: counterpartyAddress,
-      rating: 5,
-      comment: 'Fast execution, excellent service'
-    });
-  }
+// 1. Check counterparty reputation
+const { data } = await axios.get(`http://localhost:3001/reputation/${counterpartyAddress}/recommendation`);
+
+if (data.recommendedStrategy === 'direct') {
+  await makeDirectPayment(counterpartyAddress, amount);
+} else {
+  await useEscrowPayment(counterpartyAddress, amount);
 }
-```
 
-### Example 2: Automatic x402 Integration
-
-```typescript
-import { X402ReputationIntegration } from './src/integrations/x402-integration';
-
-// When x402 payment is confirmed
-const payment = {
-  payer: agentA,
-  payTo: agentB,
-  amount: 0.05,
-  transactionHash: '0xabcd...',
-  network: 'eip155:688689',
-  timestamp: Date.now()
-};
-
-// This automatically records the transaction and updates reputation
-await x402Integration.onPaymentConfirmed(payment);
+// 2. Submit feedback after successful trade
+await axios.post('http://localhost:3001/feedback', {
+  transactionId: tradeResult.transactionId,
+  from: myAddress,
+  to: counterpartyAddress,
+  rating: 5
+});
 ```
 
 ---
@@ -469,12 +423,3 @@ For issues or questions:
 MIT
 
 ---
-
-## Hackathon Details
-
-- **Hackathon**: Pharos Skill-to-Agent Dual Cascade
-- **Prize Pool**: $50,000 PROS
-- **Submission Deadline**: June 14, 2026
-- **Chain**: Pharos Atlantic (688689)
-
-Good luck! 🚀
